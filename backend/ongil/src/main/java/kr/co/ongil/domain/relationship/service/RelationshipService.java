@@ -18,6 +18,10 @@ import kr.co.ongil.global.exception.ErrorCode;
 import kr.co.ongil.global.security.jwt.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +39,7 @@ public class RelationshipService {
     private final JwtUtil jwtUtil;
     private final RedisTemplate<String, String> redisTemplate;
     private final NotificationService notificationService;
+    private final CacheManager cacheManager;
 
     private static final String USED_TOKEN_KEY_PREFIX = "used:token:";
 
@@ -141,6 +146,7 @@ public class RelationshipService {
      * 내 관계 목록 조회 (정렬 순서 적용)
      */
     @Transactional(readOnly = true)
+    @Cacheable(value = "relations", key = "#userId")
     public List<RelationshipResponse> getMyRelationships(Integer userId) {
         log.info("관계 목록 조회 요청 - userId: {}", userId);
 
@@ -207,8 +213,12 @@ public class RelationshipService {
         }
 
         log.info("관계 정보 수정 완료 - relationshipId: {}", relationshipId);
-
-        return RelationshipResponse.from(relationship, user);
+        Cache cache = cacheManager.getCache("relationships");
+        if (cache != null) {
+            cache.evict(relationship.getGuardian().getId());
+            cache.evict(relationship.getPatient().getId());
+        }
+            return RelationshipResponse.from(relationship, user);
     }
 
     /**
@@ -234,12 +244,18 @@ public class RelationshipService {
         if (deletedOrder != null) {
             resequenceAfterDelete(user, deletedOrder);
         }
+        Cache cache = cacheManager.getCache("relationships");
+        if (cache != null) {
+            cache.evict(relationship.getGuardian().getId());
+            cache.evict(relationship.getPatient().getId());
+        }
     }
 
     /**
      * 관계 목록 일괄 재정렬
      */
     @Transactional
+    @CacheEvict(value = "relations", key = "#userId")
     public List<RelationshipResponse> reorderMyRelationships(Integer userId, List<Integer> orderedRelationshipIds) {
         log.info("관계 목록 일괄 재정렬 요청 - userId: {}, count: {}", userId, orderedRelationshipIds.size());
 
@@ -308,7 +324,14 @@ public class RelationshipService {
         relationship.setDefault(user, true);
         log.info("대표 관계 설정 완료 - relationshipId: {}", relationshipId);
 
+        Cache cache = cacheManager.getCache("relationships");
+        if (cache != null) {
+            cache.evict(relationship.getGuardian().getId());
+            cache.evict(relationship.getPatient().getId());
+        }
+
         return RelationshipResponse.from(relationship, user);
+
     }
 
     // ========== Private 메서드 ==========

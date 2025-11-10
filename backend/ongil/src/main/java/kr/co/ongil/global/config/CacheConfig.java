@@ -33,7 +33,7 @@ public class CacheConfig {
                 );
 
         // users 캐시: 1시간
-        RedisCacheConfiguration usersConfig = defaultConfig
+        RedisCacheConfiguration mediumConfig = defaultConfig
                 .entryTtl(Duration.ofHours(1));
 
         // hotDeals 캐시: 5분 (자주 변경되는 데이터)
@@ -46,7 +46,7 @@ public class CacheConfig {
 
         return RedisCacheManager.builder(connectionFactory)
                 .cacheDefaults(defaultConfig)
-                .withCacheConfiguration("users", usersConfig)
+                .withCacheConfiguration("relations", mediumConfig)
                 .withCacheConfiguration("hotDeals", hotDealsConfig)
                 .withCacheConfiguration("statistics", statsConfig)
                 .build();
