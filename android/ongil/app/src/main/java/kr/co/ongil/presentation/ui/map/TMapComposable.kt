@@ -229,42 +229,42 @@ fun TMapComposable(
 
     // 지도 초기화
     LaunchedEffect(Unit) {
-        try {
-            Log.d("TMapComposable", "🔄 지도 초기화 시작")
+            try {
+                Log.d("TMapComposable", "🔄 지도 초기화 시작")
 
-            val tmapView = TMapViewFactory.createTMapView(
-                context = context,
-                zoomLevel = zoomLevel
-            )
+                val tmapView = TMapViewFactory.createTMapView(
+                    context = context,
+                    zoomLevel = zoomLevel
+                )
 
-            Log.d("TMapComposable", "🗺️ 지도 생성 완료")
+                Log.d("TMapComposable", "🗺️ 지도 생성 완료")
 
-            // 지도 엔진 초기화 대기
-            delay(300)
+                // 지도 엔진 초기화 대기
+                delay(300)
 
-            tmapView.setCompassMode(false)
+                tmapView.setCompassMode(false)
 
-            // 사용자 터치 시 팔로우 모드 OFF
-            tmapView.setOnTouchListener { _, event ->
-                when (event.action) {
-                    android.view.MotionEvent.ACTION_DOWN -> {
-                        isFollowMode = false
-                        Log.d("TMapComposable", "📍 사용자 터치 → 팔로우 모드 OFF")
+                // 사용자 터치 시 팔로우 모드 OFF
+                tmapView.setOnTouchListener { _, event ->
+                    when (event.action) {
+                        android.view.MotionEvent.ACTION_DOWN -> {
+                            isFollowMode = false
+                            Log.d("TMapComposable", "📍 사용자 터치 → 팔로우 모드 OFF")
+                        }
                     }
+                    false
                 }
-                false
+
+                mapView = tmapView
+                isMapInitialized = true
+                isLoading = false
+
+                onMapReady?.invoke(tmapView)
+                Log.d("TMapComposable", "✅ 지도 초기화 완료")
+            } catch (e: Exception) {
+                Log.e("TMapComposable", "❌ 지도 초기화 실패", e)
+                isLoading = false
             }
-
-            mapView = tmapView
-            isMapInitialized = true
-            isLoading = false
-
-            onMapReady?.invoke(tmapView)
-            Log.d("TMapComposable", "✅ 지도 초기화 완료")
-        } catch (e: Exception) {
-            Log.e("TMapComposable", "❌ 지도 초기화 실패", e)
-            isLoading = false
-        }
     }
 
     // 내 위치 버튼 클릭 시 위치로 이동
