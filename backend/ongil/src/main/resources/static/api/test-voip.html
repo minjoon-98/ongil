@@ -403,10 +403,25 @@
             log(`   Credential: ${turnData.credential.substring(0, 10)}... (${turnData.credential.length} chars)`, 'info');
             log(`   TURN/STUN 서버 목록 (우선순위 순):`, 'info');
             turnData.uris.forEach((uri, index) => {
+                const isTurns = uri.startsWith('turns:');
                 const isTcp = uri.includes('transport=tcp');
                 const isUdp = uri.includes('transport=udp');
-                const transportType = isTcp ? '[TCP] ⭐' : (isUdp ? '[UDP]' : '[STUN]');
-                log(`      ${index + 1}. ${transportType} ${uri}`, isTcp ? 'success' : 'info');
+                const isStun = uri.startsWith('stun:');
+
+                let transportType;
+                if (isTurns) {
+                    transportType = '[TURNS/TLS] 🔒⭐';  // HTTPS 환경용 최우선
+                } else if (isTcp) {
+                    transportType = '[TURN/TCP] ⭐';
+                } else if (isUdp) {
+                    transportType = '[TURN/UDP]';
+                } else if (isStun) {
+                    transportType = '[STUN]';
+                } else {
+                    transportType = '[UNKNOWN]';
+                }
+
+                log(`      ${index + 1}. ${transportType} ${uri}`, isTurns ? 'success' : (isTcp ? 'success' : 'info'));
             });
 
         } catch (error) {

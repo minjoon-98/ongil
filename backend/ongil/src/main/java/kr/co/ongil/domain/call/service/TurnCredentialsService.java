@@ -31,6 +31,9 @@ public class TurnCredentialsService {
     @Value("${turn.server.port:3478}")
     private Integer turnPort;
 
+    @Value("${turn.server.tls-port:5349}")
+    private Integer turnTlsPort;
+
     /**
      * TURN/STUN 서버 자격증명 발급
      * coturn REST API 방식: timestamp:username, HMAC-SHA1(secret, username)
@@ -46,11 +49,12 @@ public class TurnCredentialsService {
             // 3. HMAC-SHA1 기반 credential 생성
             String credential = generateHmacSha1(username, sharedSecret);
 
-            // 4. TURN/STUN URI 목록 (TCP 우선 - UDP 차단 네트워크 대응)
+            // 4. TURN/STUN URI 목록 (HTTPS 환경 대응: TURNS 최우선)
             List<String> uris = List.of(
-                String.format("turn:%s:%d?transport=tcp", turnHost, turnPort),  // TCP 우선
-                String.format("turn:%s:%d?transport=udp", turnHost, turnPort),
-                String.format("stun:%s:%d", turnHost, turnPort)
+                String.format("turns:%s:%d?transport=tcp", turnHost, turnTlsPort),  // TURNS (TLS) 최우선
+                String.format("turn:%s:%d?transport=tcp", turnHost, turnPort),      // TURN TCP
+                String.format("turn:%s:%d?transport=udp", turnHost, turnPort),      // TURN UDP
+                String.format("stun:%s:%d", turnHost, turnPort)                      // STUN
             );
 
             log.info("TURN 자격증명 발급: username={}, ttl={}", username, ttl);
